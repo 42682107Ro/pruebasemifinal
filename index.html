@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sorteo FRIMSA</title>
+
+<style>
+:root{
+ --verde:#4f8f6f;
+ --acento:#ffd166;
+ --texto:#2f3e3a;
+ --fondo:linear-gradient(135deg,#e6f3ec,#fdfcfb);
+}
+body.dark{
+ --fondo:linear-gradient(135deg,#1f2e2a,#16221e);
+ --texto:#f1f5f3;
+}
+body{
+ margin:0;
+ font-family:Segoe UI,system-ui,sans-serif;
+ background:var(--fondo);
+ color:var(--texto);
+ transition:.4s;
+}
+.container{
+ max-width:1100px;
+ margin:auto;
+ padding:30px 20px 80px;
+}
+h1{text-align:center;font-size:44px;margin-bottom:5px}
+h2{text-align:center;font-weight:400;color:#5c7c70}
+
+.card{
+ background:white;
+ border-radius:26px;
+ padding:28px;
+ box-shadow:0 30px 70px rgba(0,0,0,.08);
+ margin-top:30px;
+}
+body.dark .card{background:#293a35}
+
+textarea,input{
+ width:100%;
+ border-radius:14px;
+ border:1px solid #d8e5df;
+ padding:14px;
+ font-size:15px;
+ margin-top:10px;
+}
+input{max-width:220px}
+
+.buttons{
+ display:flex;
+ gap:15px;
+ flex-wrap:wrap;
+ margin-top:20px;
+}
+button{
+ padding:14px 30px;
+ border:none;
+ border-radius:30px;
+ font-weight:600;
+ cursor:pointer;
+ transition:.25s;
+}
+.primary{background:var(--verde);color:white}
+.secondary{background:#e8f0eb}
+.accent{background:var(--acento)}
+button:hover{transform:translateY(-2px)}
+
+#panel{
+ margin-top:70px;
+ text-align:center;
+ min-height:240px;
+}
+
+.rueda{
+ width:160px;
+ height:160px;
+ border-radius:50%;
+ border:10px solid var(--verde);
+ border-top-color:var(--acento);
+ margin:0 auto 30px;
+ animation:girar 1s linear;
+}
+
+@keyframes girar{
+ to{transform:rotate(360deg)}
+}
+
+.progress{
+ width:120px;
+ height:120px;
+ border-radius:50%;
+ border:8px solid #ddd;
+ border-top-color:var(--verde);
+ animation:girar 1s linear;
+ margin:0 auto 30px;
+}
+
+.puesto{font-size:38px}
+.nombre{font-size:54px;font-weight:700;margin-top:15px}
+.iniciales{font-size:54px;letter-spacing:6px}
+.premio{font-size:30px;margin-top:15px;color:#c89b3c}
+
+.tv .nombre{font-size:70px}
+.tv .premio{font-size:40px}
+
+.lista{
+ margin-top:35px;
+ background:#f7faf9;
+ border-radius:20px;
+ padding:20px;
+}
+body.dark .lista{background:#22302c}
+.item{padding:6px 0;border-bottom:1px solid #dde7e2}
+
+.hidden{display:none}
+
+.confetti{
+ position:fixed;
+ width:10px;
+ height:10px;
+ border-radius:50%;
+ animation:fall 3s linear forwards;
+}
+@keyframes fall{
+ to{transform:translateY(110vh) rotate(360deg);opacity:0}
+}
+@media(max-width:600px){
+ h1{font-size:34px}
+ .nombre,.iniciales{font-size:34px}
+}
+</style>
+</head>
+
+<body>
+
+<audio id="sndWinner" src="winner.mp3"></audio>
+<audio id="sndGrand" src="grand.mp3"></audio>
+
+<div class="container">
+
+<h1>🎉 SORTEO 🎉</h1>
+<h2>DESPEDIDA DE AÑO FRIMSA S.A.</h2>
+
+<div class="card" id="config">
+<b>Nombres</b>
+<textarea id="nombres"></textarea>
+
+<b>Premios (1 = Gran Premio)</b>
+<textarea id="premios"></textarea>
+
+<b>Cantidad de ganadores</b>
+<input type="number" id="cantidad" value="20" min="1">
+
+<div class="buttons">
+ <button class="primary" onclick="iniciar()">Iniciar sorteo</button>
+ <button class="secondary" onclick="togglePresentador()">Modo presentador</button>
+ <button class="secondary" onclick="toggleTema()">Claro / Oscuro</button>
+ <button class="accent" onclick="toggleTV()">Modo TV</button>
+</div>
+</div>
+
+<div id="panel"></div>
+<div class="lista hidden" id="lista"></div>
+
+<div class="buttons hidden" id="volver">
+ <button class="secondary" onclick="togglePresentador()">⬅ Volver atrás</button>
+</div>
+
+</div>
+
+<script>
+let ganadores=[],premios=[],i=0,timer;
+
+function iniciar(){
+ const p=nombres.value.split("\n").map(x=>x.trim()).filter(x=>x);
+ premios=premiosInput.value.split("\n").map(x=>x.trim());
+ const c=+cantidad.value;
+ if(p.length<c)return alert("Faltan nombres");
+ p.sort(()=>Math.random()-.5);
+ ganadores=p.slice(0,c);
+ i=0;
+ lista.innerHTML="";
+ lista.classList.remove("hidden");
+ clearInterval(timer);
+ timer=setInterval(sortear,1200);
+}
+
+function sortear(){
+ if(i>=ganadores.length){
+  clearInterval(timer);
+  panel.innerHTML="<div class='nombre'>🎊 Sorteo Finalizado 🎊</div>";
+  megaConfetti();
+  return;
+ }
+
+ panel.innerHTML=`<div class="rueda"></div><div class="progress"></div>`;
+
+ setTimeout(()=>{
+  const nombre=ganadores[i];
+  const premio=premios[i]||"Premio sorpresa 🎁";
+  const esGran=i===0;
+
+  const iniciales=nombre.split(" ").map(p=>p[0]).join(". ")+".";
+
+  panel.innerHTML=`
+   <div class="puesto">${esGran?"🏆 GRAN PREMIO":"Puesto "+(i+1)}</div>
+   <div class="iniciales">${iniciales}</div>
+  `;
+
+  setTimeout(()=>{
+   panel.innerHTML+=`
+    <div class="nombre">${nombre}</div>
+    <div class="premio">${premio}</div>`;
+  },300);
+
+  (esGran?sndGrand:sndWinner).play();
+  confetti(esGran?90:35);
+
+  const div=document.createElement("div");
+  div.className="item";
+  div.textContent=`${esGran?"GRAN PREMIO":"Puesto "+(i+1)}: ${nombre} – ${premio}`;
+  lista.appendChild(div);
+
+  i++;
+ },1000);
+}
+
+function togglePresentador(){
+ config.classList.toggle("hidden");
+ volver.classList.toggle("hidden");
+}
+function toggleTema(){document.body.classList.toggle("dark")}
+function toggleTV(){document.body.classList.toggle("tv")}
+
+function confetti(n){
+ for(let j=0;j<n;j++){
+  const c=document.createElement("div");
+  c.className="confetti";
+  c.style.left=Math.random()*100+"vw";
+  c.style.background=["#4f8f6f","#ffd166","#7bc8a4"][Math.floor(Math.random()*3)];
+  document.body.appendChild(c);
+  setTimeout(()=>c.remove(),3000);
+ }
+}
+function megaConfetti(){confetti(140)}
+
+const nombres=document.getElementById("nombres");
+const premiosInput=document.getElementById("premios");
+const cantidad=document.getElementById("cantidad");
+const panel=document.getElementById("panel");
+const lista=document.getElementById("lista");
+const config=document.getElementById("config");
+const volver=document.getElementById("volver");
+const sndWinner=document.getElementById("sndWinner");
+const sndGrand=document.getElementById("sndGrand");
+</script>
+
+</body>
+</html>
